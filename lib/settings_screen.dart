@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:my_first_app/transaction.dart';
@@ -9,6 +10,9 @@ import 'package:flutter_notification_listener/flutter_notification_listener.dart
 import 'package:intl/intl.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:my_first_app/notification_handler.dart';
+import 'package:my_first_app/backup_service.dart';
+import 'package:my_first_app/debts_screen.dart';
+import 'package:my_first_app/sync_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   final List<Wallet> wallets;
@@ -47,6 +51,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _geminiApiKey = '';
   bool _obscureGeminiKey = true;
 
+  String _supabaseUrl = '';
+  String _supabaseAnonKey = '';
+  bool _obscureSupabaseKey = true;
+  bool _isSyncingCloud = false;
+
   @override
   void initState() {
     super.initState();
@@ -77,6 +86,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     _geminiApiKey =
         settingsBox.get('gemini_api_key', defaultValue: '') as String;
+    _supabaseUrl =
+        settingsBox.get('supabase_url', defaultValue: '') as String;
+    _supabaseAnonKey =
+        settingsBox.get('supabase_anon_key', defaultValue: '') as String;
 
     _checkNotificationPermission();
   }
@@ -640,11 +653,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
               );
             },
           ),
-          _buildMenuItem(icon: Icons.book, title: 'Sổ nợ', onTap: () {}),
+          _buildMenuItem(
+            icon: Icons.book,
+            title: 'Sổ nợ',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const DebtsScreen(),
+                ),
+              );
+            },
+          ),
           _buildMenuItem(
             icon: Icons.download_rounded,
             title: 'Xuất dữ liệu Excel (CSV)',
             onTap: widget.onExportCSV,
+          ),
+          _buildMenuItem(
+            icon: Icons.backup_rounded,
+            title: 'Sao lưu & Khôi phục dữ liệu',
+            onTap: _showBackupRestoreDialog,
           ),
           const SizedBox(height: 12),
           Container(
@@ -726,7 +755,140 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 12),
           Container(
             color: Colors.white,
-            child: SwitchListTile(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.cloud_sync, color: Colors.blue.shade700),
+                    const SizedBox(width: 12),
+                    const Text(
+                      'Đồng bộ đám mây (Supabase)',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Dùng chung cơ sở dữ liệu Supabase để đồng bộ dữ liệu thời gian thực giữa thiết bị của vợ và chồng.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  initialValue: _supabaseUrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Supabase URL',
+                    border: OutlineInputBorder(),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                  ),
+                  onChanged: (val) {
+                    Hive.box('settings_box').put('supabase_url', val.trim());
+                    _supabaseUrl = val.trim();
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  initialValue: _supabaseAnonKey,
+                  obscureText: _obscureSupabaseKey,
+                  decoration: InputDecoration(
+                    labelText: 'Supabase Anon Key',
+                    border: const OutlineInputBorder(),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscureSupabaseKey
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _obscureSupabaseKey = !_obscureSupabaseKey;
+                        });
+                      },
+                    ),
+                  ),
+                  onChanged: (val) {
+                    Hive.box('settings_box').put('supabase_anon_key', val.trim());
+                    _supabaseAnonKey = val.trim();
+                  },
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        icon: _isSyncingCloud
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                ),
+                              )
+                            : const Icon(Icons.sync_rounded),
+                        label: Text(_isSyncingCloud ? 'Đang đồng bộ...' : 'ĐỒNG BỘ NGAY'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.blue.shade700,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        onPressed: _supabaseUrl.isEmpty || _supabaseAnonKey.isEmpty || _isSyncingCloud
+                            ? null
+                            : () async {
+                                setState(() {
+                                  _isSyncingCloud = true;
+                                });
+                                final success = await SyncService.syncAll();
+                                setState(() {
+                                  _isSyncingCloud = false;
+                                });
+                                if (!context.mounted) return;
+                                if (success) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Đồng bộ dữ liệu đám mây thành công!'),
+                                      backgroundColor: Colors.green,
+                                    ),
+                                  );
+                                  setState(() {});
+                                } else {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Đồng bộ thất bại. Vui lòng kiểm tra lại cấu hình hoặc kết nối mạng!'),
+                                      backgroundColor: Colors.red,
+                                    ),
+                                  );
+                                }
+                              },
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        TextButton(
+                          onPressed: _showSqlSchemaInstructions,
+                          child: const Text('Xem cấu hình SQL'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                color: Colors.white,
+                child: SwitchListTile(
               secondary: Icon(Icons.fingerprint, color: Colors.teal.shade700),
               title: const Text(
                 'Bảo mật sinh trắc học',
@@ -928,6 +1090,270 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showBackupRestoreDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        bool isProcessing = false;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: Row(
+                children: [
+                  Icon(Icons.backup_rounded, color: Colors.teal.shade700),
+                  const SizedBox(width: 10),
+                  const Text(
+                    'Sao lưu & Khôi phục',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+              content: isProcessing
+                  ? const SizedBox(
+                      height: 150,
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            CircularProgressIndicator(),
+                            SizedBox(height: 16),
+                            Text('Đang xử lý dữ liệu...'),
+                          ],
+                        ),
+                      ),
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Tính năng này giúp bạn xuất toàn bộ dữ liệu (giao dịch, ví, cài đặt, mục tiêu heo đất) ra tệp tin JSON hoặc khôi phục từ tệp tin đã sao lưu trước đó.',
+                          style: TextStyle(fontSize: 14, color: Colors.black87),
+                        ),
+                        const SizedBox(height: 16),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: CircleAvatar(
+                            backgroundColor: Colors.teal.shade50,
+                            child: Icon(Icons.upload_rounded, color: Colors.teal.shade700),
+                          ),
+                          title: const Text(
+                            'Sao lưu dữ liệu',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          subtitle: const Text('Xuất dữ liệu hiện tại ra file JSON'),
+                          onTap: () async {
+                            setDialogState(() {
+                              isProcessing = true;
+                            });
+                            final success = await BackupService.exportBackup();
+                            if (!context.mounted) return;
+                            setDialogState(() {
+                              isProcessing = false;
+                            });
+                            if (success) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Sao lưu dữ liệu thành công!')),
+                              );
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Không xuất được tệp sao lưu hoặc người dùng hủy.')),
+                              );
+                            }
+                          },
+                        ),
+                        const Divider(),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: CircleAvatar(
+                            backgroundColor: Colors.red.shade50,
+                            child: Icon(Icons.download_rounded, color: Colors.red.shade700),
+                          ),
+                          title: const Text(
+                            'Khôi phục dữ liệu',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          subtitle: const Text('Nhập dữ liệu từ file JSON sao lưu'),
+                          onTap: () async {
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (c) => AlertDialog(
+                                title: const Text('Cảnh báo khôi phục!'),
+                                content: const Text(
+                                  'Hành động này sẽ XÓA TOÀN BỘ dữ liệu hiện tại trên ứng dụng để thay thế bằng dữ liệu từ tệp sao lưu. Bạn có chắc chắn muốn tiếp tục không?',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(c, false),
+                                    child: const Text('Hủy'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(c, true),
+                                    child: const Text(
+                                      'Đồng ý khôi phục',
+                                      style: TextStyle(color: Colors.red),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+
+                            if (confirm == true) {
+                              if (!context.mounted) return;
+                              setDialogState(() {
+                                isProcessing = true;
+                              });
+                              final success = await BackupService.importBackup();
+                              if (!context.mounted) return;
+                              setDialogState(() {
+                                isProcessing = false;
+                              });
+
+                              if (success == true) {
+                                Navigator.pop(context); // Đóng hộp thoại sao lưu
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Text(
+                                      'Khôi phục dữ liệu thành công! Hãy khởi động lại ứng dụng để cập nhật.',
+                                    ),
+                                    backgroundColor: Colors.teal.shade700,
+                                    duration: const Duration(seconds: 4),
+                                  ),
+                                );
+                                setState(() {});
+                              } else if (success == false) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Tệp sao lưu không hợp lệ hoặc bị lỗi!'),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+              actions: [
+                TextButton(
+                  onPressed: isProcessing ? null : () => Navigator.pop(ctx),
+                  child: const Text('ĐÓNG'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showSqlSchemaInstructions() {
+    const sqlText = '''
+-- Sao chép và chạy script này trong trang web Supabase của bạn (mục SQL Editor):
+
+create table if not exists wallets (
+  id text primary key,
+  name text,
+  "initialAmount" double precision,
+  "iconCode" integer,
+  type text,
+  balance double precision,
+  "bankProvider" text,
+  "bankAccountNumber" text,
+  "apiKey" text,
+  "excludeFromReport" boolean
+);
+
+create table if not exists transactions (
+  id text primary key,
+  title text,
+  amount double precision,
+  date text,
+  "isIncome" boolean,
+  category text,
+  "walletId" text
+);
+
+create table if not exists categories (
+  id text primary key,
+  name text,
+  type text,
+  "parentId" text,
+  "iconCode" integer
+);
+
+create table if not exists savings (
+  id text primary key,
+  name text,
+  "targetAmount" double precision,
+  "currentAmount" double precision,
+  deadline text,
+  "walletId" text,
+  "iconCode" integer
+);
+
+create table if not exists debts (
+  id text primary key,
+  name text,
+  amount double precision,
+  type text,
+  date text,
+  "dueDate" text,
+  "isPaid" boolean,
+  notes text
+);
+''';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Cấu hình SQL cho Supabase'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Để đồng bộ hoạt động, bạn hãy đăng nhập vào Supabase, tạo một dự án mới, sau đó vào mục SQL Editor -> tạo New Query và dán toàn bộ đoạn mã SQL dưới đây rồi nhấn RUN:',
+                style: TextStyle(fontSize: 13),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const Text(
+                  sqlText,
+                  style: TextStyle(fontFamily: 'Courier', fontSize: 11),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () {
+              Clipboard.setData(const ClipboardData(text: sqlText));
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Đã sao chép mã SQL vào bộ nhớ tạm!')),
+              );
+            },
+            child: const Text('SAO CHÉP MÃ SQL'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('ĐÓNG'),
           ),
         ],
       ),

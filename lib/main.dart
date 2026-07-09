@@ -6,6 +6,7 @@ import 'package:timezone/data/latest_all.dart' as tz;
 import 'dart:io';
 import 'package:my_first_app/lock_screen.dart';
 import 'package:my_first_app/notification_handler.dart';
+import 'package:my_first_app/sync_service.dart';
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
@@ -18,6 +19,10 @@ void main() async {
   await Hive.openBox('settings_box'); // Khởi tạo hộp lưu trữ cài đặt Dark Mode
   await Hive.openBox('categories_box'); // Khởi tạo hộp lưu trữ danh mục
   await Hive.openBox('savings_box'); // Khởi tạo hộp lưu trữ mục tiêu heo đất
+  await Hive.openBox('debts_box'); // Khởi tạo hộp lưu trữ sổ nợ
+
+  // Bắt đầu lắng nghe thay đổi để tự động đồng bộ đám mây
+  SyncService.startAutoSyncListener();
 
   if (Platform.isAndroid) {
     NotificationHandler.initialize();
