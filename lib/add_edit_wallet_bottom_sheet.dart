@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:my_first_app/wallet.dart';
 
 class AddEditWalletBottomSheet extends StatefulWidget {
@@ -16,6 +17,7 @@ class _AddEditWalletBottomSheetState extends State<AddEditWalletBottomSheet> {
 
   String _selectedType = 'basic';
   bool _excludeFromReport = false;
+  bool _isPrivate = false;
 
   final Map<String, String> _walletTypes = {
     'basic': 'Ví cơ bản (Basic)',
@@ -41,6 +43,7 @@ class _AddEditWalletBottomSheetState extends State<AddEditWalletBottomSheet> {
 
       _selectedType = widget.existingWallet!.type;
       _excludeFromReport = widget.existingWallet!.excludeFromReport;
+      _isPrivate = widget.existingWallet!.isPrivate;
     }
   }
 
@@ -75,12 +78,14 @@ class _AddEditWalletBottomSheetState extends State<AddEditWalletBottomSheet> {
         bankAccountNumber: widget.existingWallet?.bankAccountNumber ?? '',
         apiKey: widget.existingWallet?.apiKey ?? '',
         excludeFromReport: _excludeFromReport,
+        isPrivate: _isPrivate,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isAdminMode = Hive.box('settings_box').get('is_admin_mode', defaultValue: false) as bool;
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -146,6 +151,21 @@ class _AddEditWalletBottomSheetState extends State<AddEditWalletBottomSheet> {
               activeThumbColor: Colors.teal.shade700,
               contentPadding: EdgeInsets.zero,
             ),
+            if (isAdminMode && widget.existingWallet != null)
+              SwitchListTile(
+                title: const Text('Ví riêng tư'),
+                subtitle: const Text(
+                  'Chỉ hiển thị ví này khi ở chế độ Quản trị (Máy chính)',
+                ),
+                value: _isPrivate,
+                onChanged: (val) {
+                  setState(() {
+                    _isPrivate = val;
+                  });
+                },
+                activeThumbColor: Colors.teal.shade700,
+                contentPadding: EdgeInsets.zero,
+              ),
 
             const SizedBox(height: 20),
             SizedBox(

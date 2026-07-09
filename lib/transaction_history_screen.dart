@@ -45,10 +45,93 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
   int _currentPageIndex = 0;
   final int _baseYear = 2020;
   final int _totalMonths = 1200; // Cho phép cuộn tới 100 năm
+  String _selectedDevice = 'Tất cả';
+  String _currentDeviceName = 'Thiết bị';
+
+  /// Chuẩn hoá tên thiết bị: dữ liệu cũ không có deviceName sẽ được coi là
+  /// thuộc thiết bị hiện tại.
+  String _normalizeName(String raw) {
+    if (raw.isEmpty || raw == 'Thiết bị chưa rõ') return _currentDeviceName;
+    return raw;
+  }
+
+  List<String> _getUniqueDevices() {
+    final Set<String> devices = {};
+    for (var tx in widget.transactions) {
+      devices.add(_normalizeName(tx.deviceName));
+    }
+    final sorted = devices.toList()..sort();
+    return ['Tất cả', ...sorted];
+  }
+
+  bool _matchDevice(Transaction tx) {
+    if (_selectedDevice == 'Tất cả') return true;
+    return _normalizeName(tx.deviceName) == _selectedDevice;
+  }
+
+  Widget _buildDeviceMenuButton() {
+    final devices = _getUniqueDevices();
+    if (!devices.contains(_selectedDevice)) _selectedDevice = 'Tất cả';
+
+    final label = _selectedDevice == 'Tất cả' ? 'Tất cả' : _selectedDevice;
+    return PopupMenuButton<String>(
+      tooltip: 'Lọc theo thiết bị',
+      offset: const Offset(0, 48),
+      onSelected: (val) => setState(() => _selectedDevice = val),
+      itemBuilder: (ctx) => devices
+          .map((d) => PopupMenuItem<String>(
+                value: d,
+                child: Row(
+                  children: [
+                    Icon(
+                      d == _selectedDevice ? Icons.check : Icons.devices,
+                      size: 18,
+                      color: d == _selectedDevice
+                          ? Colors.teal.shade700
+                          : Colors.grey,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      d,
+                      style: TextStyle(
+                        fontWeight: d == _selectedDevice
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                        color: d == _selectedDevice
+                            ? Colors.teal.shade700
+                            : Colors.black87,
+                      ),
+                    ),
+                  ],
+                ),
+              ))
+          .toList(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.devices, color: Colors.white, size: 18),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600),
+            ),
+            const Icon(Icons.arrow_drop_down, color: Colors.white, size: 18),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   void initState() {
     super.initState();
+    _currentDeviceName = Hive.box('settings_box')
+        .get('device_user_name', defaultValue: 'Thiết bị') as String;
     _searchController.text = widget.searchQuery;
     if (widget.searchQuery.isNotEmpty) {
       _isSearching = true;
@@ -349,6 +432,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                     });
                   },
                 ),
+                _buildDeviceMenuButton(),
               ],
             ),
       body: PageView.builder(
@@ -376,6 +460,8 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                     orElse: () => Wallet(id: '', name: 'Ví ẩn', initialAmount: 0, iconCode: 0),
                   );
                   if (wallet.excludeFromReport) return false;
+
+                  if (!_matchDevice(tx)) return false;
 
                   return tx.date.year == monthDate.year &&
                       tx.date.month == monthDate.month &&
@@ -410,7 +496,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                    if (w.excludeFromReport) continue;
                    double bal = w.initialAmount;
                    for (var tx in widget.transactions) {
-                     if (tx.walletId == w.id && tx.date.isBefore(DateTime(monthDate.year, monthDate.month, 1))) {
+                     if (_matchDevice(tx) && tx.walletId == w.id && tx.date.isBefore(DateTime(monthDate.year, monthDate.month, 1))) {
                        bal += tx.isIncome ? tx.amount : -tx.amount;
                      }
                    }
@@ -423,7 +509,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                    if (w.excludeFromReport) continue;
                    double bal = w.initialAmount;
                    for (var tx in widget.transactions) {
-                     if (tx.walletId == w.id && tx.date.isBefore(DateTime(monthDate.year, monthDate.month + 1, 1))) {
+                     if (_matchDevice(tx) && tx.walletId == w.id && tx.date.isBefore(DateTime(monthDate.year, monthDate.month + 1, 1))) {
                        bal += tx.isIncome ? tx.amount : -tx.amount;
                      }
                    }

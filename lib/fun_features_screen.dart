@@ -340,6 +340,7 @@ class _PiggyBankTabState extends State<_PiggyBankTab> {
                   }
 
                   // 1. Tạo giao dịch trích tiền
+                  final deviceName = Hive.box('settings_box').get('device_user_name', defaultValue: 'Chưa rõ') as String;
                   final tx = Transaction(
                     id: 'tx_${DateTime.now().millisecondsSinceEpoch}',
                     title: 'Nuôi heo: ${goal.name}',
@@ -348,6 +349,7 @@ class _PiggyBankTabState extends State<_PiggyBankTab> {
                     isIncome: false,
                     category: 'Nuôi Heo Đất',
                     walletId: goal.walletId,
+                    deviceName: deviceName,
                   );
                   _txBox.put(tx.id, tx.toMap());
 
@@ -459,6 +461,7 @@ class _PiggyBankTabState extends State<_PiggyBankTab> {
     final wallet = found.wallet;
 
     // 1. Tạo giao dịch cộng tiền lại vào ví
+    final deviceName = Hive.box('settings_box').get('device_user_name', defaultValue: 'Chưa rõ') as String;
     final tx = Transaction(
       id: 'tx_${DateTime.now().millisecondsSinceEpoch}',
       title: 'Đập heo thu hồi: ${goal.name}',
@@ -467,6 +470,7 @@ class _PiggyBankTabState extends State<_PiggyBankTab> {
       isIncome: true,
       category: 'Thu hồi heo đất',
       walletId: goal.walletId,
+      deviceName: deviceName,
     );
     _txBox.put(tx.id, tx.toMap());
 

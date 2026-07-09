@@ -509,6 +509,7 @@ class NotificationHandler {
         categories: categories,
       );
 
+      final deviceName = settingsBox.get('device_user_name', defaultValue: 'Chưa rõ') as String;
       final newTx = Transaction(
         id: txId,
         title: '[Tự động] ${parsed.description}',
@@ -517,6 +518,7 @@ class NotificationHandler {
         isIncome: parsed.isIncome,
         category: categoryName,
         walletId: targetWalletId,
+        deviceName: deviceName,
       );
 
       // 2. Thay đổi số dư ví tương ứng

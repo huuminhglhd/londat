@@ -11,6 +11,7 @@ class Wallet {
   final String bankAccountNumber;
   final String apiKey;
   final bool excludeFromReport;
+  final bool isPrivate;
 
   Wallet({
     required this.id,
@@ -23,6 +24,7 @@ class Wallet {
     this.bankAccountNumber = '',
     this.apiKey = '',
     this.excludeFromReport = false,
+    this.isPrivate = false,
   }) : balance = balance ?? initialAmount;
 
   Map<String, dynamic> toMap() {
@@ -37,13 +39,14 @@ class Wallet {
       'bankAccountNumber': bankAccountNumber,
       'apiKey': apiKey,
       'excludeFromReport': excludeFromReport,
+      'isPrivate': isPrivate,
     };
   }
 
   factory Wallet.fromMap(Map<dynamic, dynamic> map) {
     return Wallet(
-      id: map['id'],
-      name: map['name'],
+      id: map['id'] ?? '',
+      name: map['name'] ?? '',
       initialAmount: (map['initialAmount'] as num).toDouble(),
       iconCode: map['iconCode'] ?? 0xe041,
       type: map['type'] ?? 'basic',
@@ -54,6 +57,7 @@ class Wallet {
       bankAccountNumber: map['bankAccountNumber'] ?? '',
       apiKey: map['apiKey'] ?? '',
       excludeFromReport: map['excludeFromReport'] ?? false,
+      isPrivate: map['isPrivate'] ?? false,
     );
   }
 }

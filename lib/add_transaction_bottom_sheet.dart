@@ -166,6 +166,9 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
     final amount = double.tryParse(_amountController.text) ?? 0;
     if (amount <= 0) return;
 
+    final String deviceName = widget.transaction?.deviceName ??
+        (Hive.box('settings_box').get('device_user_name', defaultValue: 'Chưa rõ') as String);
+
     if (_selectedTxType == 'transfer') {
       if (_destinationWalletId == null) return;
       final tx1 = Transaction(
@@ -178,6 +181,7 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
         isIncome: false,
         category: 'Chuyển tiền',
         walletId: _selectedWalletId,
+        deviceName: deviceName,
       );
       final tx2 = Transaction(
         id: widget.transaction?.id != null
@@ -189,6 +193,7 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
         isIncome: true,
         category: 'Chuyển tiền',
         walletId: _destinationWalletId!,
+        deviceName: deviceName,
       );
       Navigator.of(context).pop([tx1, tx2]);
       return;
@@ -205,6 +210,7 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
         isIncome: _selectedTxType == 'income' || _selectedTxType == 'loan',
         category: _selectedCategory,
         walletId: _selectedWalletId,
+        deviceName: deviceName,
       ),
     );
   }

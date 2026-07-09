@@ -20,6 +20,7 @@ void main() async {
   await Hive.openBox('categories_box'); // Khởi tạo hộp lưu trữ danh mục
   await Hive.openBox('savings_box'); // Khởi tạo hộp lưu trữ mục tiêu heo đất
   await Hive.openBox('debts_box'); // Khởi tạo hộp lưu trữ sổ nợ
+  await Hive.openBox('activity_logs_box'); // Khởi tạo hộp lưu trữ nhật ký hoạt động
 
   // Bắt đầu lắng nghe thay đổi để tự động đồng bộ đám mây
   SyncService.startAutoSyncListener();

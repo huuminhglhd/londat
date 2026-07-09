@@ -28,6 +28,85 @@ class _ReportScreenState extends State<ReportScreen> {
   DateTime? _selectedMonth;
   String? _selectedWalletId;
   bool _isWalletInit = false;
+  String _selectedDevice = 'Tất cả';
+  String _currentDeviceName = 'Thiết bị';
+
+  String _normalizeName(String raw) {
+    if (raw.isEmpty || raw == 'Thiết bị chưa rõ') return _currentDeviceName;
+    return raw;
+  }
+
+  bool _matchDevice(Transaction tx) {
+    if (_selectedDevice == 'Tất cả') return true;
+    return _normalizeName(tx.deviceName) == _selectedDevice;
+  }
+
+  List<String> _getUniqueDevices(List<Transaction> transactions) {
+    final Set<String> devices = {};
+    for (var tx in transactions) {
+      devices.add(_normalizeName(tx.deviceName));
+    }
+    final sorted = devices.toList()..sort();
+    return ['Tất cả', ...sorted];
+  }
+
+  Widget _buildDeviceMenuButton(List<Transaction> allTxs) {
+    final devices = _getUniqueDevices(allTxs);
+    if (!devices.contains(_selectedDevice)) _selectedDevice = 'Tất cả';
+
+    final label = _selectedDevice == 'Tất cả' ? 'Tất cả' : _selectedDevice;
+    return PopupMenuButton<String>(
+      tooltip: 'Lọc theo thiết bị',
+      offset: const Offset(0, 48),
+      onSelected: (val) => setState(() => _selectedDevice = val),
+      itemBuilder: (ctx) => devices
+          .map((d) => PopupMenuItem<String>(
+                value: d,
+                child: Row(
+                  children: [
+                    Icon(
+                      d == _selectedDevice ? Icons.check : Icons.devices,
+                      size: 18,
+                      color: d == _selectedDevice
+                          ? Colors.teal.shade700
+                          : Colors.grey,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      d,
+                      style: TextStyle(
+                        fontWeight: d == _selectedDevice
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                        color: d == _selectedDevice
+                            ? Colors.teal.shade700
+                            : Colors.black87,
+                      ),
+                    ),
+                  ],
+                ),
+              ))
+          .toList(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.devices, color: Colors.white, size: 18),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600),
+            ),
+            const Icon(Icons.arrow_drop_down, color: Colors.white, size: 18),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _buildBouncingText(
     String text,
@@ -849,6 +928,8 @@ class _ReportScreenState extends State<ReportScreen> {
   @override
   void initState() {
     super.initState();
+    _currentDeviceName = Hive.box('settings_box')
+        .get('device_user_name', defaultValue: 'Thiết bị') as String;
     _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
   }
 
@@ -895,7 +976,8 @@ class _ReportScreenState extends State<ReportScreen> {
           double bal = w.initialAmount;
           for (var tx in allTxs) {
             if (tx.walletId == w.id) {
-              if (_selectedMonth == null || tx.date.isBefore(DateTime(_selectedMonth!.year, _selectedMonth!.month + 1, 1))) {
+              final matchDevice = _selectedDevice == 'Tất cả' || tx.deviceName == _selectedDevice;
+              if (matchDevice && (_selectedMonth == null || tx.date.isBefore(DateTime(_selectedMonth!.year, _selectedMonth!.month + 1, 1)))) {
                 bal += tx.isIncome ? tx.amount : -tx.amount;
               }
             }
@@ -919,6 +1001,11 @@ class _ReportScreenState extends State<ReportScreen> {
                 );
                 return !wallet.excludeFromReport;
               }).toList();
+
+        // Lọc theo thiết bị
+        if (_selectedDevice != 'Tất cả') {
+          filteredTransactions = filteredTransactions.where(_matchDevice).toList();
+        }
 
         // ĐỒNG BỘ LOGIC LỌC NGÀY THÁNG
         if (_selectedMonth != null) {
@@ -971,7 +1058,8 @@ class _ReportScreenState extends State<ReportScreen> {
               (w) => w.id == tx.walletId,
               orElse: () => Wallet(id: '', name: '', initialAmount: 0, iconCode: 0),
             );
-            if (_selectedWalletId == null ? !wallet.excludeFromReport : tx.walletId == _selectedWalletId) {
+            final matchDevice = _matchDevice(tx);
+            if (matchDevice && (_selectedWalletId == null ? !wallet.excludeFromReport : tx.walletId == _selectedWalletId)) {
               if (tx.date.isBefore(
                 DateTime(_selectedMonth!.year, _selectedMonth!.month, 1),
               )) {
@@ -1007,6 +1095,10 @@ class _ReportScreenState extends State<ReportScreen> {
                   );
                   return !wallet.excludeFromReport;
                 }).toList();
+
+          if (_selectedDevice != 'Tất cả') {
+            walletTxs = walletTxs.where(_matchDevice).toList();
+          }
 
           if (walletTxs.isEmpty) {
             double initialBalance = 0;
@@ -1122,6 +1214,9 @@ class _ReportScreenState extends State<ReportScreen> {
             ),
             backgroundColor: Colors.teal.shade700,
             centerTitle: true,
+            actions: [
+              _buildDeviceMenuButton(allTxs),
+            ],
           ),
           body: SingleChildScrollView(
             child: Column(

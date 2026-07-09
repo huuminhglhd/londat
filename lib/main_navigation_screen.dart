@@ -21,6 +21,7 @@ import 'package:my_first_app/fun_features_screen.dart';
 import 'package:my_first_app/notification_handler.dart';
 import 'package:my_first_app/category_classifier.dart';
 import 'package:my_first_app/category_model.dart';
+import 'package:my_first_app/activity_log_model.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -176,6 +177,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       categories: categories,
     );
 
+    final deviceName = settingsBox.get('device_user_name', defaultValue: 'Chưa rõ') as String;
     final newTx = Transaction(
       id: txId,
       title: '[Tự động] $description',
@@ -184,6 +186,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       isIncome: isIncome,
       category: categoryName,
       walletId: targetWalletId,
+      deviceName: deviceName,
     );
 
     wallet.balance += isIncome ? amount : -amount;
@@ -334,8 +337,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   void _loadWallets() {
     final List<Wallet> loaded = [];
+    final settingsBox = Hive.box('settings_box');
+    final isAdminMode = settingsBox.get('is_admin_mode', defaultValue: false) as bool;
     for (var item in _walletBox.values) {
-      loaded.add(Wallet.fromMap(item as Map));
+      final wallet = Wallet.fromMap(item as Map);
+      if (!wallet.isPrivate || isAdminMode) {
+        loaded.add(wallet);
+      }
     }
     setState(() {
       _wallets = loaded;
@@ -353,8 +361,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   void _saveWallet(Wallet w) {
+    final isEdit = _walletBox.containsKey(w.id);
     _walletBox.put(w.id, w.toMap());
     _loadWallets();
+    if (isEdit) {
+      _logActivity('Sửa ví', 'Sửa thông tin ví "${w.name}"');
+    } else {
+      _logActivity('Thêm ví', 'Tạo ví mới "${w.name}" với số dư ban đầu ${w.initialAmount}đ');
+    }
   }
 
   void _loadData() {
@@ -366,6 +380,20 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     setState(() {
       _transactions = loaded;
     });
+  }
+
+  void _logActivity(String action, String details) async {
+    final settingsBox = Hive.box('settings_box');
+    final userName = settingsBox.get('device_user_name', defaultValue: 'Vợ') as String;
+    final logId = 'log_${DateTime.now().microsecondsSinceEpoch}';
+    final log = ActivityLog(
+      id: logId,
+      userName: userName,
+      action: action,
+      details: details,
+      timestamp: DateTime.now(),
+    );
+    await Hive.box('activity_logs_box').put(logId, log.toMap());
   }
 
   List<Transaction> get _filteredTransactions {
@@ -425,7 +453,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   void _addTransaction(Transaction tx) {
-    if (_txBox.containsKey(tx.id)) {
+    final isEdit = _txBox.containsKey(tx.id);
+    if (isEdit) {
       final oldTx = Transaction.fromMap(_txBox.get(tx.id) as Map);
       // Giảm số dư ở ví cũ (hoàn tác thao tác cũ)
       final oldWalletMap = _walletBox.get(oldTx.walletId);
@@ -455,6 +484,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     _txBox.put(tx.id, tx.toMap());
     _loadWallets();
     _loadData();
+
+    if (isEdit) {
+      _logActivity('Sửa giao dịch', 'Sửa giao dịch "${tx.title}", số tiền: ${tx.amount}đ, loại: ${tx.isIncome ? "Thu" : "Chi"}');
+    } else {
+      _logActivity('Thêm giao dịch', 'Thêm giao dịch mới "${tx.title}", số tiền: ${tx.amount}đ, loại: ${tx.isIncome ? "Thu" : "Chi"}');
+    }
   }
 
   void _deleteTransaction(String id) {
@@ -469,6 +504,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             : -tx.amount; // Hoàn tác thao tác
         _walletBox.put(wallet.id, wallet.toMap());
       }
+      _logActivity('Xóa giao dịch', 'Xóa giao dịch "${tx.title}", số tiền: ${tx.amount}đ');
     }
     _txBox.delete(id);
     _loadWallets();
@@ -476,6 +512,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   void _deleteWallet(String id) {
+    final walletMap = _walletBox.get(id);
+    if (walletMap != null) {
+      final w = Wallet.fromMap(walletMap as Map);
+      _logActivity('Xóa ví', 'Xóa ví "${w.name}"');
+    }
     _walletBox.delete(id);
     final txKeysToDelete = [];
     for (var key in _txBox.keys) {

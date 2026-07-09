@@ -6,6 +6,7 @@ class Transaction {
   final bool isIncome;
   final String category;
   final String walletId;
+  final String deviceName;
 
   Transaction({
     required this.id,
@@ -15,6 +16,7 @@ class Transaction {
     required this.isIncome,
     required this.category,
     required this.walletId,
+    required this.deviceName,
   });
 
   Map<String, dynamic> toMap() {
@@ -26,18 +28,20 @@ class Transaction {
       'isIncome': isIncome,
       'category': category,
       'walletId': walletId,
+      'deviceName': deviceName,
     };
   }
 
   factory Transaction.fromMap(Map<dynamic, dynamic> map) {
     return Transaction(
-      id: map['id'],
-      title: map['title'],
+      id: map['id'] ?? '',
+      title: map['title'] ?? '',
       amount: (map['amount'] as num).toDouble(),
-      date: DateTime.parse(map['date']),
-      isIncome: map['isIncome'],
-      category: map['category'],
+      date: DateTime.parse(map['date'] ?? DateTime.now().toIso8601String()),
+      isIncome: map['isIncome'] ?? false,
+      category: map['category'] ?? '',
       walletId: map['walletId'] ?? 'cash_wallet',
+      deviceName: map['deviceName'] ?? 'Thiết bị chưa rõ',
     );
   }
 }

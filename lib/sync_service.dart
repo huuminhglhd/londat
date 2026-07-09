@@ -22,6 +22,7 @@ class SyncService {
       'categories_box': 'categories',
       'savings_box': 'savings',
       'debts_box': 'debts',
+      'activity_logs_box': 'activity_logs',
     };
 
     for (var entry in tables.entries) {
@@ -136,6 +137,7 @@ class SyncService {
         'categories': 'categories_box',
         'savings': 'savings_box',
         'debts': 'debts_box',
+        'activity_logs': 'activity_logs_box',
       };
 
       for (var entry in tables.entries) {
