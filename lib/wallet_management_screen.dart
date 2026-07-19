@@ -153,13 +153,29 @@ class WalletManagementScreen extends StatelessWidget {
                         ],
                       ],
                     ),
-                    subtitle: Text(
-                      currencyFormat.format(walletBalance),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.grey.shade600,
-                      ),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          currencyFormat.format(walletBalance),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                        if (w.bankAccountNumber.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'STK: ${w.bankAccountNumber}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.teal.shade700,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     trailing: IconButton(
                       icon: const Icon(Icons.more_vert),

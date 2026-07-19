@@ -1511,7 +1511,7 @@ create table if not exists activity_logs (
                       }
 
                       await NotificationsListener.startService(
-                        foreground: false,
+                        foreground: true,
                         title: 'Lợn Đất',
                         description:
                             'Đang theo dõi thông báo biến động số dư...',

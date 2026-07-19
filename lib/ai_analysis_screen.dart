@@ -71,7 +71,7 @@ Yêu cầu định dạng: Viết dưới dạng Markdown rõ ràng, dễ đọc
 ''';
 
     try {
-      final model = GenerativeModel(model: 'gemini-1.5-flash', apiKey: apiKey);
+      final model = GenerativeModel(model: 'gemini-2.5-flash', apiKey: apiKey);
       final response = await model.generateContent([Content.text(prompt)]);
       setState(() {
         _geminiResponse = response.text ?? 'Không có phản hồi từ AI.';
@@ -347,7 +347,7 @@ Yêu cầu định dạng: Viết dưới dạng Markdown rõ ràng, dễ đọc
 
               // Khối: Gemini AI Chuyên Sâu
               _buildSectionCard(
-                title: 'Phân Tích Chuyên Sâu (Gemini AI)',
+                title: 'Phân Tích Chuyên Sâu',
                 icon: Icons.auto_awesome,
                 color: Colors.purple.shade700,
                 child: Column(
@@ -391,7 +391,7 @@ Yêu cầu định dạng: Viết dưới dạng Markdown rõ ràng, dễ đọc
                       ),
                     ] else ...[
                       const Text(
-                        'Nhấn nút bên dưới để yêu cầu Gemini AI phân tích tình hình thu chi chi tiết của tháng này.',
+                        'Nhấn nút bên dưới để yêu cầu Trợ lý AI phân tích tình hình thu chi chi tiết của tháng này.',
                         style: TextStyle(color: Colors.grey, fontSize: 13),
                       ),
                       const SizedBox(height: 16),
@@ -529,11 +529,13 @@ Yêu cầu định dạng: Viết dưới dạng Markdown rõ ràng, dễ đọc
                 child: Icon(icon, color: color),
               ),
               const SizedBox(width: 12),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],

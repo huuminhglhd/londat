@@ -80,6 +80,41 @@ class _AddCategoryScreenState extends State<AddCategoryScreen> {
     Navigator.pop(context, true); // Trả về true để báo reload
   }
 
+  void _confirmDelete(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Xóa nhóm?'),
+        content: Text(
+          'Bạn có muốn xóa nhóm "${widget.existingCategory!.name}"? Các nhóm con (nếu có) cũng sẽ bị xóa.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('HỦY'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _deleteCategory();
+            },
+            child: const Text('XÓA', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _deleteCategory() {
+    final id = widget.existingCategory!.id;
+    _allCategories.removeWhere((c) => c.id == id || c.parentId == id);
+    _catBox.put(
+      'category_models',
+      _allCategories.map((e) => e.toMap()).toList(),
+    );
+    Navigator.pop(context, true); // Trả về true để báo reload
+  }
+
   void _showParentSelector() {
     final availableParents = _allCategories
         .where(
@@ -361,6 +396,14 @@ class _AddCategoryScreenState extends State<AddCategoryScreen> {
         ),
         backgroundColor: Colors.teal.shade700,
         foregroundColor: Colors.white,
+        actions: [
+          if (widget.existingCategory != null)
+            IconButton(
+              icon: const Icon(Icons.delete, color: Colors.white),
+              tooltip: 'Xóa nhóm',
+              onPressed: () => _confirmDelete(context),
+            ),
+        ],
       ),
       body: SingleChildScrollView(
         child: Padding(

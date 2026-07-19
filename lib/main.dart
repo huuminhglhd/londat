@@ -16,7 +16,8 @@ void main() async {
   await Hive.initFlutter();
   await Hive.openBox('transactions_box');
   await Hive.openBox('wallets_box'); // Mở thêm hộp lưu trữ các Ví
-  await Hive.openBox('settings_box'); // Khởi tạo hộp lưu trữ cài đặt Dark Mode
+  final settingsBox = await Hive.openBox('settings_box'); // Khởi tạo hộp lưu trữ cài đặt Dark Mode
+  await settingsBox.put('is_admin_mode', false); // Tự động reset về chế độ người dùng khi khởi chạy ứng dụng
   await Hive.openBox('categories_box'); // Khởi tạo hộp lưu trữ danh mục
   await Hive.openBox('savings_box'); // Khởi tạo hộp lưu trữ mục tiêu heo đất
   await Hive.openBox('debts_box'); // Khởi tạo hộp lưu trữ sổ nợ

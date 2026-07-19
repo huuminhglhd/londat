@@ -72,7 +72,10 @@ class _ActivityLogsScreenState extends State<ActivityLogsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Lỗi xuất nhật ký: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Lỗi xuất nhật ký: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -83,7 +86,9 @@ class _ActivityLogsScreenState extends State<ActivityLogsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Xóa nhật ký'),
-        content: const Text('Bạn có chắc chắn muốn xóa toàn bộ lịch sử hoạt động không? Hành động này cũng sẽ đồng bộ xóa trên đám mây.'),
+        content: const Text(
+          'Bạn có chắc chắn muốn xóa toàn bộ lịch sử hoạt động không? Hành động này cũng sẽ đồng bộ xóa trên đám mây.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -135,7 +140,11 @@ class _ActivityLogsScreenState extends State<ActivityLogsScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.history_toggle_off_rounded, size: 64, color: Colors.grey.shade400),
+                  Icon(
+                    Icons.history_toggle_off_rounded,
+                    size: 64,
+                    color: Colors.grey.shade400,
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     'Chưa có hoạt động nào được ghi nhận',
@@ -149,8 +158,9 @@ class _ActivityLogsScreenState extends State<ActivityLogsScreen> {
               itemCount: _logs.length,
               itemBuilder: (ctx, index) {
                 final log = _logs[index];
-                final formattedTime =
-                    DateFormat('dd/MM HH:mm').format(log.timestamp);
+                final formattedTime = DateFormat(
+                  'dd/MM HH:mm',
+                ).format(log.timestamp);
 
                 IconData icon;
                 Color iconColor;
@@ -166,16 +176,22 @@ class _ActivityLogsScreenState extends State<ActivityLogsScreen> {
                 }
 
                 return Card(
-                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
                   elevation: 0.5,
                   child: ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: iconColor.withOpacity(0.1),
+                      backgroundColor: iconColor.withValues(alpha: 0.1),
                       child: Icon(icon, color: iconColor),
                     ),
                     title: Text(
                       log.details,
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                     subtitle: Padding(
                       padding: const EdgeInsets.only(top: 4.0),
@@ -184,11 +200,17 @@ class _ActivityLogsScreenState extends State<ActivityLogsScreen> {
                         children: [
                           Text(
                             'Thao tác bởi: ${log.userName}',
-                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.grey.shade600,
+                            ),
                           ),
                           Text(
                             formattedTime,
-                            style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.grey.shade500,
+                            ),
                           ),
                         ],
                       ),

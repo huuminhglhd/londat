@@ -30,7 +30,7 @@ class MainNavigationScreen extends StatefulWidget {
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _MainNavigationScreenState extends State<MainNavigationScreen> {
+class _MainNavigationScreenState extends State<MainNavigationScreen> with WidgetsBindingObserver {
   int _selectedIndex = 0;
   List<Transaction> _transactions = [];
   late Box _txBox;
@@ -69,13 +69,22 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     });
 
     _initWidgetChannel();
+    WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     IsolateNameServer.removePortNameMapping('_bank_notification_port_');
     _bankNotificationPort.close();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+      Hive.box('settings_box').put('is_admin_mode', false);
+    }
   }
 
   static final Set<String> _processedNotificationTxIds = {};
@@ -83,15 +92,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   static bool _isDuplicateTransaction(double amount, String description) {
     final now = DateTime.now();
-    _recentTransactions.removeWhere((item) => now.difference(item.time).inSeconds > 10);
+    // Tăng thời gian lưu vết giao dịch gần đây lên 60 giây để lọc trùng lặp hiệu quả hơn
+    _recentTransactions.removeWhere((item) => now.difference(item.time).inSeconds > 60);
     for (var item in _recentTransactions) {
       if (item.amount == amount) {
         final desc1 = item.description.toLowerCase();
         final desc2 = description.toLowerCase();
+        // Nếu giao dịch trùng số tiền trong vòng 60 giây, và thỏa mãn các điều kiện trùng lặp
         if (desc1 == desc2 ||
             desc1.contains(desc2) ||
             desc2.contains(desc1) ||
-            now.difference(item.time).inSeconds < 5) {
+            now.difference(item.time).inSeconds < 15) {
           return true;
         }
       }

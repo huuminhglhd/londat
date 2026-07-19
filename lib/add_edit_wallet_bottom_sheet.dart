@@ -14,6 +14,7 @@ class AddEditWalletBottomSheet extends StatefulWidget {
 class _AddEditWalletBottomSheetState extends State<AddEditWalletBottomSheet> {
   final _nameController = TextEditingController();
   final _amountController = TextEditingController();
+  final _bankAccountController = TextEditingController();
 
   String _selectedType = 'basic';
   bool _excludeFromReport = false;
@@ -44,6 +45,7 @@ class _AddEditWalletBottomSheetState extends State<AddEditWalletBottomSheet> {
       _selectedType = widget.existingWallet!.type;
       _excludeFromReport = widget.existingWallet!.excludeFromReport;
       _isPrivate = widget.existingWallet!.isPrivate;
+      _bankAccountController.text = widget.existingWallet!.bankAccountNumber;
     }
   }
 
@@ -51,6 +53,7 @@ class _AddEditWalletBottomSheetState extends State<AddEditWalletBottomSheet> {
   void dispose() {
     _nameController.dispose();
     _amountController.dispose();
+    _bankAccountController.dispose();
     super.dispose();
   }
 
@@ -75,7 +78,7 @@ class _AddEditWalletBottomSheetState extends State<AddEditWalletBottomSheet> {
                   (amount - widget.existingWallet!.initialAmount)
             : amount,
         bankProvider: widget.existingWallet?.bankProvider ?? 'none',
-        bankAccountNumber: widget.existingWallet?.bankAccountNumber ?? '',
+        bankAccountNumber: _bankAccountController.text.trim(),
         apiKey: widget.existingWallet?.apiKey ?? '',
         excludeFromReport: _excludeFromReport,
         isPrivate: _isPrivate,
@@ -136,6 +139,17 @@ class _AddEditWalletBottomSheetState extends State<AddEditWalletBottomSheet> {
                 border: OutlineInputBorder(),
               ),
             ),
+            if (_selectedType == 'atm' || _selectedType == 'credit') ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _bankAccountController,
+                decoration: const InputDecoration(
+                  labelText: 'Số tài khoản ngân hàng / Số thẻ',
+                  helperText: 'Dùng làm từ khóa nhận diện chính xác giao dịch qua thông báo.',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             SwitchListTile(
               title: const Text('Không tính vào báo cáo'),
